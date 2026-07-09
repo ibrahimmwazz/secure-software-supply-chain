@@ -1,0 +1,30 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: check-image-signature
+  annotations:
+    policies.kyverno.io/title: Verify Image Signatures (Cosign)
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      Software supply chain attacks often involve replacing a legitimate container
+      image with a malicious one. This policy uses Kyverno to cryptographically
+      verify that the image was signed by our CI/CD pipeline using Cosign before
+      allowing it to run in the Kubernetes cluster.
+spec:
+  validationFailureAction: enforce
+  background: true
+  rules:
+    - name: verify-image
+      match:
+        resources:
+          kinds:
+            - Pod
+      verifyImages:
+      - imageReferences:
+        - "ghcr.io/ibrahimmwazz/secure-software-supply-chain:*"
+        attestors:
+        - entries:
+          - keyless:
+              subject: "https://github.com/ibrahimmwazz/secure-software-supply-chain/.github/workflows/slsa-pipeline.yml@refs/heads/main"
+              issuer: "https://token.actions.githubusercontent.com"
